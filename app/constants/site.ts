@@ -234,7 +234,6 @@ export const SITE_CONFIG: SiteConfig = {
     ],
   },
   login: {
-    eyebrow: "Demo login",
     title: "Step into the paid product shell and test the full access path.",
     description:
       "Use one account entry surface for authentication, pricing handoff, and gated product access without rebuilding the platform layer.",
