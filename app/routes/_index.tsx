@@ -3,13 +3,11 @@ import { useEffect, useState } from "react";
 import { json, type MetaFunction, type LoaderFunctionArgs, type SerializeFrom } from "@remix-run/node";
 import { getUserFromRequest } from "~/utils/auth.server";
 import {
-  getAiAssistantConfigWarningMessage,
   getEnvWarningMessage,
 } from "~/utils/env.server";
 import { AppHeader } from "~/components/AppHeader";
 import { AppFooter } from "~/components/AppFooter";
 import { DevLoadingCard } from "~/components/DevLoadingCard";
-import { AiAssistantPanel } from "~/components/AiAssistantPanel";
 import { SITE_CONFIG } from "~/constants/site";
 import { getTemplateSnapshot } from "~/services/template-data.server";
 import { toPublicTemplateSnapshot } from "~/utils/template-snapshot";
@@ -24,9 +22,6 @@ export const meta: MetaFunction = () => {
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const user = await getUserFromRequest(request);
   const envWarning = getEnvWarningMessage();
-  const aiAssistantWarning = getAiAssistantConfigWarningMessage(
-    Boolean(SITE_CONFIG.aiAssistant?.enabled),
-  );
   let snapshot = null;
   let snapshotWarning = null;
 
@@ -42,10 +37,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   return json({
     user,
-    warnings: [envWarning, aiAssistantWarning, snapshotWarning].filter(
+    warnings: [envWarning, snapshotWarning].filter(
       (warning): warning is string => Boolean(warning),
     ),
-    aiAssistantWarning,
     snapshot,
   });
 };
@@ -53,7 +47,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 type LoaderData = SerializeFrom<typeof loader>;
 
 export default function Index() {
-  const { user, warnings, aiAssistantWarning, snapshot } = useLoaderData<typeof loader>();
+  const { user, warnings, snapshot } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
   const [clientUser, setClientUser] = useState<LoaderData["user"]>(user);
 
@@ -100,7 +94,6 @@ export default function Index() {
 
       <main className="flex-1 min-h-0">
         <DevLoadingCard snapshot={snapshot} user={effectiveUser} />
-        <AiAssistantPanel warningMessage={aiAssistantWarning} />
       </main>
 
       <AppFooter />
