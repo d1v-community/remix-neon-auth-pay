@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "@remix-run/react";
+import { Link, useLoaderData, useNavigate, useSearchParams } from "@remix-run/react";
 import { ThemeToggleButton } from "~/components/ThemeToggleButton";
 import { ClientOnly } from "~/components/ClientOnly";
 import type { LoaderFunctionArgs } from "@remix-run/node";
 import { redirect } from "@remix-run/node";
 import { SITE_CONFIG } from "~/constants/site";
 import { getSiteThemeClasses } from "~/constants/site-theme";
+import { SignInWithD1v, d1vLoginErrorMessage } from "~/components/auth/SignInWithD1v";
+import { isD1vLoginEnabled } from "~/services/d1v-oauth.server";
 import { getUserFromRequest } from "~/utils/auth.server";
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -13,11 +15,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (user) {
     return redirect("/");
   }
-  return null;
+  return { d1vLoginEnabled: isD1vLoginEnabled() };
 }
 
 export default function Login() {
   const navigate = useNavigate();
+  const { d1vLoginEnabled } = useLoaderData<typeof loader>();
+  const [searchParams] = useSearchParams();
+  const d1vError = d1vLoginErrorMessage(searchParams.get("d1v_error"));
   const theme = getSiteThemeClasses(SITE_CONFIG.theme.family);
   const loginConfig = SITE_CONFIG.login;
   const [step, setStep] = useState<"email" | "code">("email");
@@ -268,11 +273,21 @@ export default function Login() {
                   </p>
                 </div>
 
-                {error && (
+                {(error || d1vError) && (
                   <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-                    {error}
+                    {error || d1vError}
                   </div>
                 )}
+
+                {d1vLoginEnabled && step === "email" ? (
+                  <div className="mt-8">
+                    <SignInWithD1v
+                      returnTo="/"
+                      className={`flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition ${theme.secondaryButton}`}
+                    />
+                    <p className={`mt-4 text-center text-xs ${theme.body}`}>or continue with email</p>
+                  </div>
+                ) : null}
 
                 {step === "email" ? (
                   <form onSubmit={handleSendCode} className="mt-8 space-y-5">
